@@ -45,6 +45,7 @@ import { events } from './events'
 import { detectJava, installJavaRuntime } from './java'
 import { Launcher } from './launch'
 import { getProject, getProjectVersions, searchProjects } from './modrinth'
+import { checkOnlinePlay } from './network'
 import type { Store } from './store'
 import type { TaskManager } from './tasks'
 import { listVersions, loaderVersions } from './versions'
@@ -219,6 +220,9 @@ export function registerIpc(services: Services): void {
   })
 
   ipcMain.handle('app:stats', async () => store.data.stats)
+  ipcMain.handle('network:status', async (_event, force?: boolean) =>
+    checkOnlinePlay(force === true)
+  )
 
   ipcMain.on('window:minimize', () => services.getWindow()?.minimize())
   ipcMain.on('window:toggleMaximize', () => {

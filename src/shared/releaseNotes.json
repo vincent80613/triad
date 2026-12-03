@@ -1,6 +1,31 @@
 {
   "releases": [
     {
+      "version": "1.10.0",
+      "title": "Play solo when Wi-Fi blocks online play",
+      "date": "2026-12-03",
+      "sections": [
+        {
+          "title": "Restricted Wi-Fi and offline play",
+          "items": [
+            "Triad now checks whether Minecraft's online services are reachable before it refreshes a Microsoft session. On school, work or public Wi-Fi that blocks online play, the launcher no longer stops at the sign-in step: it keeps the saved profile and starts Minecraft in single-player mode.",
+            "Single-player worlds still open normally on a blocked network. Multiplayer servers, Realms and other online features need a network that allows Minecraft's online services.",
+            "When the network allows online play, Triad signs in and launches normally, so multiplayer and everything else work as before.",
+            "Home shows a Single-player only notice while online services are blocked, with a Check again button for when you move to another network.",
+            "If you choose a server while online play is blocked, Minecraft opens without trying to join it, and Triad explains that multiplayer is unavailable."
+          ]
+        },
+        {
+          "title": "Notes",
+          "items": [
+            "Offline launching works for instances whose Minecraft version, libraries, assets and Java runtime are already installed. If files still need downloading, connect once to a network that allows downloads.",
+            "Triad keeps the saved Microsoft profile and does not sign you out when online services are blocked. Online features become available again automatically on a network that allows online play.",
+            "Some networks allow normal websites but still block Minecraft game ports. Triad cannot detect every filter, but the game still opens for single-player; only server connections will fail."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.9",
       "title": "Friends can join from anywhere",
       "date": "2026-11-26",

@@ -68,6 +68,7 @@ function PageLoading() {
 export default function App() {
   const ready = useApp((state) => state.ready)
   const init = useApp((state) => state.init)
+  const refreshOnlinePlay = useApp((state) => state.refreshOnlinePlay)
   const route = useApp((state) => state.route)
   const appInfo = useApp((state) => state.appInfo)
   const settings = useApp((state) => state.settings)
@@ -84,6 +85,22 @@ export default function App() {
   useEffect(() => {
     void init()
   }, [init])
+
+  useEffect(() => {
+    if (!ready) return
+    const check = (force = false): void => {
+      void refreshOnlinePlay(force).catch(() => undefined)
+    }
+    check()
+    const onFocus = (): void => check()
+    const onOnline = (): void => check(true)
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('online', onOnline)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('online', onOnline)
+    }
+  }, [ready, refreshOnlinePlay])
 
   useEffect(() => {
     if (!ready || !appInfo || whatsNewChecked.current) return

@@ -417,7 +417,15 @@ export interface LaunchState {
   progress?: number
   error?: string
   startedAt?: number
+  /** True when online play was unavailable and the game was launched for single-player. */
+  offline?: boolean
   pid?: number
+}
+
+export interface OnlinePlayStatus {
+  available: boolean
+  checkedAt: number
+  message: string
 }
 
 export interface DeviceCodeInfo {
@@ -570,6 +578,9 @@ export interface Api {
     relaunch: () => Promise<void>
     stats: () => Promise<Stats>
     markVersionSeen: () => Promise<void>
+  }
+  network: {
+    status: (force?: boolean) => Promise<OnlinePlayStatus>
   }
   updater: {
     status: () => Promise<UpdaterStatus>

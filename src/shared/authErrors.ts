@@ -10,6 +10,9 @@ export interface AuthGuidance {
 const AZURE_APPS =
   'https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade'
 
+const NETWORK_ERROR_PATTERN =
+  /fetch failed|network|enotfound|econnrefused|econnreset|etimedout|eai_again|enotreach|socket|offline|internet|proxy|timeout|timed out|undici|getaddrinfo|request failed \((?:408|425|429|5\d\d)\)/i
+
 function cleanDetail(value: unknown): string {
   const raw = value instanceof Error ? value.message : String(value ?? '')
   const withoutRpc = raw
@@ -23,6 +26,11 @@ function cleanDetail(value: unknown): string {
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]')
     .trim()
   return redacted.slice(0, 1600) || 'No additional diagnostic details were returned.'
+}
+
+/** True when the failure is connectivity-related rather than an invalid account. */
+export function isNetworkError(input: unknown): boolean {
+  return NETWORK_ERROR_PATTERN.test(cleanDetail(input))
 }
 
 function guidance(
@@ -235,20 +243,7 @@ export function explainAuthError(input: unknown): AuthGuidance {
     )
   }
 
-  if (
-    source.includes('fetch failed') ||
-    source.includes('network') ||
-    source.includes('enotfound') ||
-    source.includes('econnrefused') ||
-    source.includes('econnreset') ||
-    source.includes('etimedout') ||
-    source.includes('eai_again') ||
-    source.includes('enotreach') ||
-    source.includes('socket') ||
-    source.includes('offline') ||
-    source.includes('internet') ||
-    source.includes('proxy')
-  ) {
+  if (NETWORK_ERROR_PATTERN.test(technical)) {
     return guidance(
       'Triad could not reach Microsoft',
       'The sign-in request could not connect to Microsoft’s servers.',

@@ -7,15 +7,16 @@ import {
   type MinecraftProcessWatcher
 } from '@xmcl/core'
 import type { ChildProcess } from 'node:child_process'
-import { explainAuthError } from '@shared/authErrors'
+import { explainAuthError, isNetworkError } from '@shared/authErrors'
 import type { Account, Instance, LaunchState } from '@shared/types'
 import { ensureFreshAccount } from './auth'
 import { events } from './events'
 import { applyPotatoGraphics } from './graphics'
-import { ensureJava } from './java'
+import { ensureJava, pickJava } from './java'
+import { checkOnlinePlay } from './network'
 import type { DiscordPresence } from './presence'
 import type { Store } from './store'
-import { ensureInstanceVersion } from './versions'
+import { ensureInstanceVersion, type EnsureResult } from './versions'
 
 const MAX_LOG_LINES = 1500
 const LOADER_NAMES: Record<Instance['loader'], string> = {
@@ -151,6 +152,20 @@ export class Launcher {
     events.toast({ title: 'Could not launch Minecraft', description: message, variant: 'error' })
   }
 
+  private startOffline(): void {
+    this.setState({
+      offline: true,
+      stage: 'Offline mode · single-player only',
+      progress: 0.04
+    })
+    events.toast({
+      title: 'Starting in single-player mode',
+      description:
+        'Minecraft online services are unavailable on this network. The game will still start, but multiplayer needs a network that allows online play.',
+      variant: 'default'
+    })
+  }
+
   private async run(instanceId: string, server?: string, world?: string): Promise<void> {
     const instance = this.store.requireInstance(instanceId)
     this.instanceId = instanceId
@@ -164,6 +179,7 @@ export class Launcher {
       progress: 0.02,
       error: undefined,
       startedAt: Date.now(),
+      offline: false,
       pid: undefined
     })
 
@@ -174,42 +190,71 @@ export class Launcher {
       }
 
       let active: Account = account
+      let offline = false
       if (account.type === 'microsoft') {
-        this.setState({ stage: 'Refreshing your Microsoft session', progress: 0.04 })
-        try {
-          active = await ensureFreshAccount(account, this.store.settings.clientId)
-        } catch (error) {
-          const guidance = explainAuthError(error)
-          throw new Error(
-            [guidance.title, guidance.summary, guidance.steps[0]].filter(Boolean).join(' ')
-          )
+        const online = await checkOnlinePlay()
+          .then((status) => status.available)
+          .catch(() => true)
+        if (!online) {
+          offline = true
+          this.startOffline()
+        } else {
+          this.setState({ stage: 'Refreshing your Microsoft session', progress: 0.04 })
+          try {
+            active = await ensureFreshAccount(account, this.store.settings.clientId)
+          } catch (error) {
+            if (!isNetworkError(error)) {
+              const guidance = explainAuthError(error)
+              throw new Error(
+                [guidance.title, guidance.summary, guidance.steps[0]].filter(Boolean).join(' ')
+              )
+            }
+            offline = true
+            this.startOffline()
+          }
+          if (!offline) {
+            this.store.data.account = active
+            this.store.save()
+            events.account(active)
+          }
         }
-        this.store.data.account = active
-        this.store.save()
-        events.account(active)
       }
 
       const preferredJava = instance.javaPath || this.store.settings.javaPath || undefined
-      const { versionId, javaMajor } = await ensureInstanceVersion(
-        instance,
-        this.store,
-        preferredJava,
-        (progress, stage) => {
-          this.setState({
-            stage,
-            progress: progress === null ? undefined : 0.05 + progress * 0.72
-          })
+      let versionInfo: EnsureResult
+      try {
+        versionInfo = await ensureInstanceVersion(
+          instance,
+          this.store,
+          preferredJava,
+          (progress, stage) => {
+            this.setState({
+              stage,
+              progress: progress === null ? undefined : 0.05 + progress * 0.72
+            })
+          }
+        )
+      } catch (error) {
+        if (offline && isNetworkError(error)) {
+          throw new Error(
+            'Minecraft files for this instance are not fully installed. Connect to a network that allows downloads once, then this instance can launch offline.'
+          )
         }
-      )
+        throw error
+      }
+      const { versionId, javaMajor } = versionInfo
 
       const required = javaMajor
       this.setState({ stage: 'Checking Java runtime', progress: 0.82 })
-      const { java } = await ensureJava(required, preferredJava, (progress, stage) => {
-        this.setState({
-          stage,
-          progress: progress === null ? undefined : 0.82 + progress * 0.1
-        })
-      })
+      const javaResult = offline
+        ? await pickJava(required, preferredJava)
+        : await ensureJava(required, preferredJava, (progress, stage) => {
+            this.setState({
+              stage,
+              progress: progress === null ? undefined : 0.82 + progress * 0.1
+            })
+          })
+      const { java } = javaResult
       if (java.major < required) {
         throw new Error(`Minecraft ${instance.mcVersion} needs Java ${required} or newer.`)
       }
@@ -221,7 +266,7 @@ export class Launcher {
         ).catch(() => undefined)
       }
 
-      const target = server ? parseServerAddress(server) : null
+      const target = server && !offline ? parseServerAddress(server) : null
       this.presenceContext = target
         ? { kind: 'multiplayer', server: clipPresence(target.label, 96) }
         : world
@@ -232,7 +277,9 @@ export class Launcher {
           ? `Joining ${target.label}`
           : world
             ? `Opening ${world}`
-            : 'Launching Minecraft',
+            : offline
+              ? 'Starting single-player mode'
+              : 'Launching Minecraft',
         progress: 0.94
       })
       const child = await spawnMinecraft({
@@ -271,7 +318,7 @@ export class Launcher {
 
       this.setState({
         status: 'running',
-        stage: 'Minecraft is running',
+        stage: offline ? 'Minecraft is running · single-player only' : 'Minecraft is running',
         progress: 1,
         pid: child.pid,
         startedAt: this.startedAt
@@ -281,7 +328,13 @@ export class Launcher {
 
       this.watcher = createMinecraftProcessWatcher(child)
       this.watcher.on('minecraft-window-ready', () => {
-        this.setState({ status: 'running', stage: 'Minecraft is running', progress: 1 })
+        this.setState({
+          status: 'running',
+          stage: this.state.offline
+            ? 'Minecraft is running · single-player only'
+            : 'Minecraft is running',
+          progress: 1
+        })
         if (this.store.settings.closeOnLaunch) {
           BrowserWindow.getAllWindows()[0]?.minimize()
         }
@@ -387,6 +440,7 @@ export class Launcher {
       status: 'idle',
       stage: undefined,
       progress: undefined,
+      offline: false,
       pid: undefined,
       instanceId: this.instanceId ?? undefined
     })

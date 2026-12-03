@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CircleAlert, Play, ScrollText, Square, X } from 'lucide-react'
+import { CircleAlert, Play, ScrollText, Square, WifiOff, X } from 'lucide-react'
 import { useApp } from '../store'
 import { cn, elapsed, percent } from '../lib/format'
 import { playInstance, stopGame } from '../lib/launch'
@@ -42,6 +42,14 @@ export function LaunchOverlay() {
               {instance?.name ?? 'Instance'} · {elapsed(now - (launch.startedAt ?? now))}
             </span>
           </div>
+          {launch.offline && (
+            <span
+              className="launch-offline-pill"
+              title="Online play is blocked on this network"
+            >
+              <WifiOff size={11} /> Single-player
+            </span>
+          )}
           <button
             type="button"
             className="btn btn-sm"
@@ -109,6 +117,11 @@ export function LaunchOverlay() {
           <h3>{stopping ? 'Stopping Minecraft' : `Launching ${instance?.name ?? 'Minecraft'}`}</h3>
           <p>{launch.stage ?? 'Preparing…'}</p>
         </div>
+        {launch.offline && (
+          <span className="launch-offline-pill">
+            <WifiOff size={11} /> Single-player only
+          </span>
+        )}
         <span className="launch-pct">{percent(launch.progress)}</span>
         <button type="button" className="icon-btn" onClick={clearLaunch} aria-label="Hide progress">
           <X size={15} />

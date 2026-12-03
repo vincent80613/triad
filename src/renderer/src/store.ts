@@ -8,6 +8,7 @@ import type {
   Instance,
   LaunchState,
   ModrinthSearchParams,
+  OnlinePlayStatus,
   ProjectType,
   Settings,
   Stats,
@@ -64,6 +65,7 @@ interface AppState {
   accountOpen: boolean
   skinStudioOpen: boolean
   autoStatus: AutoDownloadStatus | null
+  onlinePlay: OnlinePlayStatus | null
   projectModal: ProjectModal | null
   browse: BrowseState
   modsTick: number
@@ -94,6 +96,7 @@ interface AppState {
   setAccountOpen: (open: boolean) => void
   setSkinStudioOpen: (open: boolean) => void
   refreshAutoStatus: () => Promise<void>
+  refreshOnlinePlay: (force?: boolean) => Promise<OnlinePlayStatus>
   setBrowse: (patch: Partial<BrowseState>) => void
   bumpMods: () => void
 }
@@ -121,6 +124,7 @@ export const useApp = create<AppState>((set, get) => ({
   accountOpen: false,
   skinStudioOpen: false,
   autoStatus: null,
+  onlinePlay: null,
   projectModal: null,
   browse: {
     projectType: 'mod',
@@ -283,6 +287,11 @@ export const useApp = create<AppState>((set, get) => ({
   setAccountOpen: (open) => set({ accountOpen: open }),
   setSkinStudioOpen: (open) => set({ skinStudioOpen: open }),
   refreshAutoStatus: async () => set({ autoStatus: await api.auto.status() }),
+  refreshOnlinePlay: async (force = false) => {
+    const status = await api.network.status(force)
+    set({ onlinePlay: status })
+    return status
+  },
   setBrowse: (patch) => set({ browse: { ...get().browse, ...patch } }),
   bumpMods: () => set({ modsTick: get().modsTick + 1 })
 }))

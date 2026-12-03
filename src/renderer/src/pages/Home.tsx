@@ -11,7 +11,8 @@ import {
   RefreshCw,
   Server,
   Sparkles,
-  Square
+  Square,
+  WifiOff
 } from 'lucide-react'
 import type { ModrinthSearchHit, World } from '@shared/types'
 import { api } from '../api'
@@ -70,7 +71,10 @@ export function Home() {
   const setActiveInstance = useApp((state) => state.setActiveInstance)
   const autoStatus = useApp((state) => state.autoStatus)
   const refreshAutoStatus = useApp((state) => state.refreshAutoStatus)
+  const onlinePlay = useApp((state) => state.onlinePlay)
+  const refreshOnlinePlay = useApp((state) => state.refreshOnlinePlay)
   const pushToast = useApp((state) => state.pushToast)
+  const [checkingNetwork, setCheckingNetwork] = useState(false)
   const [trending, setTrending] = useState<ModrinthSearchHit[]>([])
   const [trendingLoading, setTrendingLoading] = useState(true)
   const [modCount, setModCount] = useState(0)
@@ -175,6 +179,17 @@ export function Home() {
       pushToast({ title: 'Auto downloader failed', variant: 'error' })
     }
   }
+
+  async function checkNetwork(): Promise<void> {
+    setCheckingNetwork(true)
+    try {
+      await refreshOnlinePlay(true)
+    } catch {
+      // Keep the last known status if the check itself could not run.
+    } finally {
+      setCheckingNetwork(false)
+    }
+  }
   const isThisRunning = launch.instanceId === active?.id && busy
 
   return (
@@ -209,6 +224,29 @@ export function Home() {
           </button>
         </div>
       </div>
+
+      {onlinePlay && !onlinePlay.available && (
+        <div className="network-banner" role="status">
+          <span className="network-banner-icon">
+            <WifiOff size={17} />
+          </span>
+          <div className="network-banner-copy">
+            <strong>Single-player only on this network</strong>
+            <span>
+              Minecraft&apos;s online services are blocked here. Triad still launches the game,
+              but multiplayer and other online features need a network that allows online play.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => void checkNetwork()}
+            disabled={checkingNetwork}
+          >
+            {checkingNetwork ? <Spinner size={13} /> : <RefreshCw size={13} />} Check again
+          </button>
+        </div>
+      )}
 
       <div className="home-hero">
         <Glass className="hero-main">

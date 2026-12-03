@@ -17,6 +17,9 @@ const api: Api = {
     stats: () => ipcRenderer.invoke('app:stats'),
     markVersionSeen: () => ipcRenderer.invoke('app:markVersionSeen')
   },
+  network: {
+    status: (force) => ipcRenderer.invoke('network:status', force === true)
+  },
   updater: {
     status: () => ipcRenderer.invoke('updater:status'),
     check: () => ipcRenderer.invoke('updater:check'),

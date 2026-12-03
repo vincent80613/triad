@@ -1375,6 +1375,22 @@ input[type='range']::-webkit-slider-thumb {
   font-variant-numeric: tabular-nums;
 }
 
+.launch-offline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--warn) 26%, transparent);
+  background: color-mix(in srgb, var(--warn) 11%, transparent);
+  color: var(--warn);
+  font-size: 8.5px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
 .launch-actions {
   display: flex;
   justify-content: flex-end;
