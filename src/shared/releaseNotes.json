@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "1.5.7",
+      "title": "Hosting tab removed",
+      "date": "2026-12-06",
+      "sections": [
+        {
+          "title": "Simpler launcher",
+          "items": [
+            "The Hosting tab is gone. Its server list, console, world settings, command library, backups and public-access controls have been removed from the launcher.",
+            "Servers you already created stay on disk and are not deleted; they just no longer appear in Triad.",
+            "Everything else works as before: instances, browsing and installing mods and modpacks, the skin changer, Microsoft sign-in and launching Minecraft, including single-player on restricted Wi-Fi."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.10.0",
       "title": "Play solo when Wi-Fi blocks online play",
       "date": "2026-12-03",
