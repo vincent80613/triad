@@ -1,6 +1,8 @@
 import { BrowserWindow } from 'electron'
+import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
 import {
   createMinecraftProcessWatcher,
   launch as spawnMinecraft,
@@ -19,6 +21,38 @@ import type { Store } from './store'
 import { ensureInstanceVersion, type EnsureResult } from './versions'
 
 const MAX_LOG_LINES = 1500
+const ADOPTED_POLL_MS = 4000
+const ADOPTED_MAX_AGE_MS = 24 * 60 * 60 * 1000
+const execFileAsync = promisify(execFile)
+
+function isPidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Checks that a saved PID still belongs to a running Java process. On Windows
+ * tasklist gives the image name, so a reused PID is not mistaken for a game.
+ */
+async function isMinecraftProcess(pid: number): Promise<boolean> {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  if (process.platform !== 'win32') return isPidAlive(pid)
+  try {
+    const { stdout } = await execFileAsync(
+      'tasklist',
+      ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'],
+      { windowsHide: true, timeout: 5000 }
+    )
+    return /javaw?\.exe/i.test(stdout)
+  } catch {
+    return false
+  }
+}
+
 const LOADER_NAMES: Record<Instance['loader'], string> = {
   vanilla: 'Vanilla',
   fabric: 'Fabric',
@@ -109,6 +143,8 @@ function parseJvmArgs(value?: string): string[] {
 export class Launcher {
   private child: ChildProcess | null = null
   private watcher: MinecraftProcessWatcher | null = null
+  private adoptedPid: number | null = null
+  private adoptTimer: NodeJS.Timeout | null = null
   private instanceId: string | null = null
   private startedAt = 0
   private stoppedByUser = false
@@ -126,7 +162,7 @@ export class Launcher {
   }
 
   isRunning(): boolean {
-    return this.child !== null
+    return this.child !== null || this.adoptedPid !== null
   }
 
   private setState(patch: Partial<LaunchState>): void {
@@ -134,8 +170,54 @@ export class Launcher {
     events.launchState(this.state)
   }
 
+  /**
+   * Picks up a game that Triad launched before the launcher was closed. The
+   * process is detached, so the launcher keeps running it and only tracks its
+   * PID until it exits.
+   */
+  async restore(): Promise<void> {
+    const saved = this.store.data.activeLaunch
+    if (!saved) return
+    const age = Date.now() - saved.startedAt
+    const instance = this.store.getInstance(saved.instanceId)
+    const valid =
+      !!instance &&
+      Number.isFinite(age) &&
+      age >= 0 &&
+      age < ADOPTED_MAX_AGE_MS &&
+      (await isMinecraftProcess(saved.pid))
+    if (!valid) {
+      this.store.data.activeLaunch = null
+      this.store.save(true)
+      return
+    }
+
+    this.instanceId = saved.instanceId
+    this.startedAt = saved.startedAt
+    this.stoppedByUser = false
+    this.adoptedPid = saved.pid
+    this.setState({
+      status: 'running',
+      instanceId: saved.instanceId,
+      stage: saved.offline ? 'Minecraft is running · single-player only' : 'Minecraft is running',
+      progress: 1,
+      pid: saved.pid,
+      startedAt: saved.startedAt,
+      offline: !!saved.offline
+    })
+    if (instance) this.updatePresence(instance)
+    this.adoptTimer = setInterval(() => this.checkAdopted(), ADOPTED_POLL_MS)
+  }
+
+  private checkAdopted(): void {
+    const pid = this.adoptedPid
+    if (pid === null) return
+    if (isPidAlive(pid)) return
+    this.finish(null, false)
+  }
+
   start(instanceId: string, server?: string, world?: string): void {
-    if (this.child) throw new Error('Minecraft is already running.')
+    if (this.isRunning()) throw new Error('Minecraft is already running.')
     void this.run(instanceId, server, world)
   }
 
@@ -319,6 +401,14 @@ export class Launcher {
       this.startedAt = Date.now()
       this.attachLogs(child, instance.id)
       this.store.data.activeInstanceId = instance.id
+      if (child.pid) {
+        this.store.data.activeLaunch = {
+          instanceId: instance.id,
+          pid: child.pid,
+          startedAt: this.startedAt,
+          offline
+        }
+      }
       this.store.save()
 
       this.setState({
@@ -431,6 +521,10 @@ export class Launcher {
   }
 
   private finish(code: number | null, crashed: boolean): void {
+    if (this.store.data.activeLaunch) {
+      this.store.data.activeLaunch = null
+      this.store.save()
+    }
     if (this.startedAt) {
       const duration = Math.max(0, Date.now() - this.startedAt)
       if (this.instanceId && duration > 3000) {
@@ -461,6 +555,11 @@ export class Launcher {
   }
 
   private cleanup(): void {
+    if (this.adoptTimer) {
+      clearInterval(this.adoptTimer)
+      this.adoptTimer = null
+    }
+    this.adoptedPid = null
     this.watcher?.removeAllListeners()
     this.watcher = null
     this.child = null
@@ -480,17 +579,43 @@ export class Launcher {
   }
 
   dispose(): void {
+    if (this.adoptTimer) {
+      clearInterval(this.adoptTimer)
+      this.adoptTimer = null
+    }
     this.presence.stop()
   }
 
   stop(): void {
-    if (!this.child) {
+    if (!this.isRunning()) {
       this.setState({ status: 'idle' })
       return
     }
     this.stoppedByUser = true
     this.setState({ status: 'stopping', stage: 'Stopping Minecraft' })
+    if (this.adoptedPid !== null) {
+      const pid = this.adoptedPid
+      try {
+        process.kill(pid)
+      } catch {
+        // ignore
+      }
+      setTimeout(() => {
+        if (this.adoptedPid !== pid) return
+        try {
+          process.kill(pid, 'SIGKILL')
+        } catch {
+          // ignore
+        }
+        this.finish(0, false)
+      }, 8000)
+      return
+    }
     const child = this.child
+    if (!child) {
+      this.finish(0, false)
+      return
+    }
     try {
       child.kill()
     } catch {

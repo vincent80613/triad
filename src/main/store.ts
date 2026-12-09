@@ -29,7 +29,8 @@ export class Store {
       account: null,
       stats: { days: {}, sessions: [] },
       mods: {},
-      servers: []
+      servers: [],
+      activeLaunch: null
     }
   }
 
@@ -59,7 +60,14 @@ export class Store {
         },
         mods: loaded.mods && typeof loaded.mods === 'object' ? loaded.mods : {},
         servers: Array.isArray(loaded.servers) ? loaded.servers : [],
-        lastSeenVersion: typeof loaded.lastSeenVersion === 'string' ? loaded.lastSeenVersion : undefined
+        lastSeenVersion: typeof loaded.lastSeenVersion === 'string' ? loaded.lastSeenVersion : undefined,
+        activeLaunch:
+          loaded.activeLaunch &&
+          typeof loaded.activeLaunch.instanceId === 'string' &&
+          typeof loaded.activeLaunch.pid === 'number' &&
+          typeof loaded.activeLaunch.startedAt === 'number'
+            ? loaded.activeLaunch
+            : null
       }
     }
     if (this.data.settings.clientId === '00000000-402b-4cd3-a82b-c45ab2f1d3f7') {

@@ -537,6 +537,7 @@ export function registerIpc(services: Services): void {
     }
   })
 
+  ipcMain.handle('launch:state', async () => launcher.getState())
   ipcMain.handle('launch:start', async (_event, instanceId: string, server?: string, world?: string) => {
     const address = server ? normalizeServer({ address: String(server) }).address : undefined
     const folder = world ? String(world).replace(/[\\/:*?"<>|]/g, '').slice(0, 160) : undefined

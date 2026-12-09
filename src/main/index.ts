@@ -127,6 +127,9 @@ if (!hasLock) {
       getWindow: () => window
     }
     registerIpc(services)
+    // A detached Minecraft process can outlive the launcher. Find it again so
+    // the Play button shows Stop instead of starting a second game.
+    await launcher.restore()
     if (process.platform === 'win32') {
       app.setLoginItemSettings({ openAtLogin: store.settings.launchOnStartup })
     }

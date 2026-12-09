@@ -371,6 +371,13 @@ export interface Stats {
   sessions: SessionRecord[]
 }
 
+export interface ActiveLaunch {
+  instanceId: string
+  pid: number
+  startedAt: number
+  offline?: boolean
+}
+
 export interface AppData {
   version: number
   settings: Settings
@@ -381,6 +388,8 @@ export interface AppData {
   mods: Record<string, Record<string, ModRecord>>
   servers: HostedServer[]
   lastSeenVersion?: string
+  /** Set while a detached Minecraft process is running, so a restart can find it. */
+  activeLaunch?: ActiveLaunch | null
 }
 
 export interface ModRecord {
@@ -647,6 +656,7 @@ export interface Api {
     install: (requiredMajor?: number) => Promise<JavaInfo>
   }
   launch: {
+    state: () => Promise<LaunchState>
     start: (instanceId: string, server?: string, world?: string) => Promise<void>
     stop: () => Promise<void>
     logs: (instanceId: string) => Promise<string>

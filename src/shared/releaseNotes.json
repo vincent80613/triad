@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "version": "1.7.1",
+      "title": "Play stays in sync with a running game",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "title": "Reopening the launcher",
+          "items": [
+            "Triad now saves the Minecraft process it started. If you close the launcher while Minecraft is still open, the next time you open Triad it finds the game and shows it as running.",
+            "Home, instance cards and the instance page show Stop instead of Play while that game is open. You cannot start a second copy by accident.",
+            "The running-time counter continues from the original launch, and Triad checks the process every few seconds. When the game closes, the button goes back to Play.",
+            "Stop on the launcher closes that Minecraft process. Closing Triad still leaves Minecraft running."
+          ]
+        },
+        {
+          "title": "Notes",
+          "items": [
+            "This works after a normal close and reopen of Triad while the same Minecraft process is still running. After a PC restart, the launcher shows Play again.",
+            "Triad only tracks a Minecraft process that it started itself. A game started outside Triad is not detected."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.7.0",
       "title": "Game resolution and FPS settings",
       "date": "2026-12-09",

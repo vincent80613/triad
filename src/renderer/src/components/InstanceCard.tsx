@@ -1,10 +1,10 @@
 import { memo, type CSSProperties } from 'react'
-import { Clock, Play, Star } from 'lucide-react'
+import { Clock, Play, Square, Star } from 'lucide-react'
 import type { Instance } from '@shared/types'
 import { api } from '../api'
 import { useApp } from '../store'
 import { cn, loaderLabel, playtime, relativeTime, tagColor } from '../lib/format'
-import { playInstance } from '../lib/launch'
+import { playInstance, stopGame } from '../lib/launch'
 import { Glass } from './Glass'
 
 export const InstanceTile = memo(function InstanceTile({ instance }: { instance: Instance }) {
@@ -108,17 +108,32 @@ export const InstanceTile = memo(function InstanceTile({ instance }: { instance:
             <span className="instance-ready">Ready to play</span>
           )}
         </span>
-        <button
-          type="button"
-          className="instance-play"
-          aria-label={`Play ${instance.name}`}
-          onClick={(event) => {
-            event.stopPropagation()
-            playInstance(instance.id)
-          }}
-        >
-          <Play size={15} fill="currentColor" />
-        </button>
+        {running ? (
+          <button
+            type="button"
+            className="instance-play instance-play--stop"
+            title="Stop Minecraft"
+            aria-label={`Stop ${instance.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              stopGame()
+            }}
+          >
+            <Square size={13} fill="currentColor" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="instance-play"
+            aria-label={`Play ${instance.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              playInstance(instance.id)
+            }}
+          >
+            <Play size={15} fill="currentColor" />
+          </button>
+        )}
       </div>
     </Glass>
   )

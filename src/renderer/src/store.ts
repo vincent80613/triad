@@ -138,17 +138,22 @@ export const useApp = create<AppState>((set, get) => ({
 
   init: async () => {
     try {
-      const [settings, account, instances, tasks, appInfo, stats] = await Promise.all([
+      const [settings, account, instances, tasks, appInfo, stats, launch] = await Promise.all([
         api.settings.get(),
         api.account.get(),
         api.instances.list(),
         api.tasks.list(),
         api.app.info(),
-        api.app.stats()
+        api.app.stats(),
+        api.launch.state()
       ])
       const recentlyPlayed = [...instances].sort(
         (a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0)
       )[0]
+      const runningId =
+        launch.status === 'running' || launch.status === 'preparing'
+          ? launch.instanceId
+          : undefined
       set({
         settings,
         account,
@@ -156,7 +161,8 @@ export const useApp = create<AppState>((set, get) => ({
         tasks,
         appInfo,
         stats,
-        activeInstanceId: recentlyPlayed?.id ?? null,
+        launch,
+        activeInstanceId: runningId ?? recentlyPlayed?.id ?? null,
         ready: true
       })
     } catch (error) {

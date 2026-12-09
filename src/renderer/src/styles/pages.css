@@ -689,6 +689,18 @@
   box-shadow: 0 6px 18px -6px var(--accent);
 }
 
+.instance-play--stop {
+  border-color: color-mix(in srgb, #ff7b8a 45%, transparent);
+  background: color-mix(in srgb, #ff7b8a 16%, transparent);
+  color: #ff9aa6;
+}
+
+.instance-play--stop:hover {
+  background: #ff7b8a;
+  color: #2a0910;
+  box-shadow: 0 6px 18px -6px #ff7b8a;
+}
+
 .instance-new {
   min-height: 174px;
   display: flex;

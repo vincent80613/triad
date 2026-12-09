@@ -82,6 +82,7 @@ const api: Api = {
     install: (requiredMajor) => ipcRenderer.invoke('java:install', requiredMajor)
   },
   launch: {
+    state: () => ipcRenderer.invoke('launch:state'),
     start: (instanceId, server, world) =>
       ipcRenderer.invoke('launch:start', instanceId, server, world),
     stop: () => ipcRenderer.invoke('launch:stop'),
