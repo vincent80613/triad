@@ -11,7 +11,7 @@ import { explainAuthError, isNetworkError } from '@shared/authErrors'
 import type { Account, Instance, LaunchState } from '@shared/types'
 import { ensureFreshAccount } from './auth'
 import { events } from './events'
-import { applyPotatoGraphics } from './graphics'
+import { applyGameGraphics } from './graphics'
 import { ensureJava, pickJava } from './java'
 import { checkOnlinePlay } from './network'
 import type { DiscordPresence } from './presence'
@@ -259,12 +259,16 @@ export class Launcher {
         throw new Error(`Minecraft ${instance.mcVersion} needs Java ${required} or newer.`)
       }
 
-      if (this.store.settings.potatoGraphics) {
-        await applyPotatoGraphics(
-          this.store.minecraftDir(instance.id),
-          this.store.settings.potatoGraphicsLevel
-        ).catch(() => undefined)
-      }
+      const graphics = this.store.settings
+      await applyGameGraphics(this.store.minecraftDir(instance.id), graphics).catch(
+        () => undefined
+      )
+      const resolution =
+        graphics.gameWindowMode === 'fullscreen'
+          ? { fullscreen: true }
+          : graphics.gameWidth > 0 && graphics.gameHeight > 0
+            ? { width: graphics.gameWidth, height: graphics.gameHeight }
+            : undefined
 
       const target = server && !offline ? parseServerAddress(server) : null
       this.presenceContext = target
@@ -296,6 +300,7 @@ export class Launcher {
         launcherName: 'Triad',
         launcherBrand: 'Triad',
         versionType: 'Triad',
+        ...(resolution ? { resolution } : {}),
         extraExecOption: {
           detached: true,
           windowsHide: true

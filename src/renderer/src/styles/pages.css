@@ -1870,6 +1870,78 @@
   border-bottom: 1px solid var(--inset-border);
 }
 
+.graphics-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 2px 0 6px;
+}
+
+.graphics-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 13px;
+  text-align: left;
+  border-radius: 13px;
+  border: 1px solid var(--inset-border);
+  background: var(--inset-bg);
+  color: var(--text);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.graphics-preset strong {
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.graphics-preset span {
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--text-faint);
+}
+
+.graphics-preset:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.graphics-preset.active {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--inset-bg));
+}
+
+.graphics-resolution {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.graphics-resolution .select-wrap {
+  min-width: 230px;
+}
+
+.graphics-size {
+  width: 84px;
+  text-align: center;
+}
+
+.graphics-times {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .graphics-presets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .graphics-resolution {
+    justify-content: flex-start;
+  }
+}
+
 .theme-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

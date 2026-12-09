@@ -1,4 +1,6 @@
 import type { AuthGuidance } from './authErrors'
+import type { GameGraphicsSettings } from './gameGraphics'
+import { DEFAULT_GAME_GRAPHICS } from './gameGraphics'
 
 export type LoaderType = 'vanilla' | 'fabric' | 'quilt' | 'forge' | 'neoforge'
 export type ProjectType = 'mod' | 'modpack' | 'resourcepack' | 'shader'
@@ -6,7 +8,7 @@ export type WallpaperMode = 'aurora' | 'system'
 export type UiDensity = 'compact' | 'comfortable' | 'spacious'
 export type LanguageCode = 'en' | 'nl' | 'de' | 'fr' | 'es' | 'pt'
 
-export interface Settings {
+export interface Settings extends GameGraphicsSettings {
   theme: string
   accent: string | null
   glassBlur: number
@@ -36,6 +38,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  ...DEFAULT_GAME_GRAPHICS,
   theme: 'nebula',
   accent: null,
   glassBlur: 24,

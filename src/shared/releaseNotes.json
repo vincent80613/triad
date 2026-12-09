@@ -1,6 +1,33 @@
 {
   "releases": [
     {
+      "version": "1.7.0",
+      "title": "Game resolution and FPS settings",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "title": "Video settings in the launcher",
+          "items": [
+            "Settings → Gameplay has a new Game graphics & FPS section. It changes Minecraft itself, not just the launcher window.",
+            "Pick a resolution from 854×480 to 4K, or type your own width and height. Triad passes it to Minecraft on every launch and writes it into options.txt, so the game really starts at that size.",
+            "Choose windowed or fullscreen mode. Fullscreen uses your monitor's resolution.",
+            "Set the frame rate cap, render distance, simulation distance and entity distance without opening the in-game menu.",
+            "Switch graphics between Fast and Fancy, and set particles, smooth lighting, clouds, entity shadows and VSync.",
+            "Three one-click kits: Max FPS, Balanced and Sharp. Game defaults removes every override and gives Minecraft its own settings back."
+          ]
+        },
+        {
+          "title": "Good to know",
+          "items": [
+            "These settings apply to the instance you launch and are written again before every Play. A value you change in the in-game menu is replaced by the launcher value on the next launch; set it back to Game default to stop that.",
+            "A lower resolution gives the biggest frame-rate gain. 854×480 has about five times fewer pixels than 1920×1080.",
+            "Changing resolution or effects does not touch your worlds, mods, account or controls.",
+            "Potato graphics still works. Your explicit game graphics choices win over the Potato preset."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.5.7",
       "title": "Hosting tab removed",
       "date": "2026-12-06",

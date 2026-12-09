@@ -29,7 +29,7 @@ import type { ServerManager } from './hosting'
 import type { PlayitTunnelManager } from './playit'
 import type { Updater } from './updater'
 import { applyMinecraftSkin } from './accountSkin'
-import { applyPotatoGraphics } from './graphics'
+import { applyGameGraphics } from './graphics'
 import { clearSkin, loadSkins, saveSkin } from './skins'
 import { catalogSkins, readCatalogTexture } from './skinCatalog'
 import {
@@ -91,6 +91,70 @@ function sanitizeSettings(patch: Partial<Settings>): Partial<Settings> {
   if (patch.potatoGraphicsLevel !== undefined) {
     next.potatoGraphicsLevel = clamp(patch.potatoGraphicsLevel, 25, 100, 100)
   }
+  if (
+    patch.gameWindowMode === 'default' ||
+    patch.gameWindowMode === 'windowed' ||
+    patch.gameWindowMode === 'fullscreen'
+  ) {
+    next.gameWindowMode = patch.gameWindowMode
+  }
+  if (patch.gameWidth !== undefined) next.gameWidth = clamp(patch.gameWidth, 0, 7680, 0)
+  if (patch.gameHeight !== undefined) next.gameHeight = clamp(patch.gameHeight, 0, 4320, 0)
+  if (patch.gameMaxFps !== undefined) next.gameMaxFps = clamp(patch.gameMaxFps, 0, 260, 0)
+  if (patch.gameRenderDistance !== undefined) {
+    next.gameRenderDistance = clamp(patch.gameRenderDistance, 0, 32, 0)
+  }
+  if (patch.gameSimulationDistance !== undefined) {
+    next.gameSimulationDistance = clamp(patch.gameSimulationDistance, 0, 32, 0)
+  }
+  if (patch.gameEntityDistance !== undefined) {
+    const distance = clamp(patch.gameEntityDistance, 0, 200, 0)
+    next.gameEntityDistance = distance > 0 && distance < 50 ? 50 : distance
+  }
+  if (
+    patch.gameQuality === 'default' ||
+    patch.gameQuality === 'fast' ||
+    patch.gameQuality === 'fancy'
+  ) {
+    next.gameQuality = patch.gameQuality
+  }
+  if (
+    patch.gameParticles === 'default' ||
+    patch.gameParticles === 'all' ||
+    patch.gameParticles === 'decreased' ||
+    patch.gameParticles === 'minimal'
+  ) {
+    next.gameParticles = patch.gameParticles
+  }
+  if (
+    patch.gameSmoothLighting === 'default' ||
+    patch.gameSmoothLighting === 'on' ||
+    patch.gameSmoothLighting === 'off'
+  ) {
+    next.gameSmoothLighting = patch.gameSmoothLighting
+  }
+  if (
+    patch.gameClouds === 'default' ||
+    patch.gameClouds === 'fast' ||
+    patch.gameClouds === 'fancy' ||
+    patch.gameClouds === 'off'
+  ) {
+    next.gameClouds = patch.gameClouds
+  }
+  if (
+    patch.gameEntityShadows === 'default' ||
+    patch.gameEntityShadows === 'on' ||
+    patch.gameEntityShadows === 'off'
+  ) {
+    next.gameEntityShadows = patch.gameEntityShadows
+  }
+  if (
+    patch.gameVsync === 'default' ||
+    patch.gameVsync === 'on' ||
+    patch.gameVsync === 'off'
+  ) {
+    next.gameVsync = patch.gameVsync
+  }
   if (typeof patch.javaPath === 'string') next.javaPath = patch.javaPath.trim().slice(0, 500)
   if (patch.uiDensity === 'compact' || patch.uiDensity === 'comfortable' || patch.uiDensity === 'spacious') {
     next.uiDensity = patch.uiDensity as UiDensity
@@ -136,10 +200,7 @@ async function applyPotatoGraphicsForAll(
   let failed = 0
   for (const instance of services.store.data.instances) {
     try {
-      await applyPotatoGraphics(
-        services.store.minecraftDir(instance.id),
-        settings.potatoGraphicsLevel
-      )
+      await applyGameGraphics(services.store.minecraftDir(instance.id), settings)
       updated += 1
     } catch {
       failed += 1

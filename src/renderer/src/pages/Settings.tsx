@@ -36,13 +36,24 @@ import {
   potatoLevelLabel,
   potatoPreset
 } from '@shared/potato'
+import {
+  DEFAULT_GAME_GRAPHICS,
+  FPS_PRESETS,
+  RESOLUTION_PRESETS,
+  matchingFpsPreset,
+  type GameClouds,
+  type GameParticles,
+  type GameQuality,
+  type GameToggle,
+  type GameWindowMode
+} from '@shared/gameGraphics'
 import { api, errorMessage } from '../api'
 import { useApp } from '../store'
 import { LANGUAGES, useT } from '../i18n'
 import { ACCENTS, THEMES } from '../theme'
 import { cn } from '../lib/format'
 import { Glass } from '../components/Glass'
-import { Chip, Segmented, Slider, Spinner, Toggle } from '../components/Controls'
+import { Chip, Segmented, Select, Slider, Spinner, Toggle } from '../components/Controls'
 import { SkinAvatar } from '../components/SkinAvatar'
 
 type SettingsTab = 'appearance' | 'gameplay' | 'downloads' | 'advanced'
@@ -61,6 +72,8 @@ export function Settings() {
   const [javaLoading, setJavaLoading] = useState(false)
   const [javaInstalling, setJavaInstalling] = useState(false)
   const [clientId, setClientId] = useState(settings.clientId)
+  const [widthDraft, setWidthDraft] = useState('')
+  const [heightDraft, setHeightDraft] = useState('')
   const [autoStatus, setAutoStatus] = useState<AutoDownloadStatus | null>(null)
   const [autoRunning, setAutoRunning] = useState(false)
   const [updateStatus, setUpdateStatus] = useState<UpdaterStatus | null>(null)
@@ -75,6 +88,11 @@ export function Settings() {
   useEffect(() => {
     setClientId(settings.clientId)
   }, [settings.clientId])
+
+  useEffect(() => {
+    setWidthDraft(settings.gameWidth > 0 ? String(settings.gameWidth) : '')
+    setHeightDraft(settings.gameHeight > 0 ? String(settings.gameHeight) : '')
+  }, [settings.gameWidth, settings.gameHeight])
 
   useEffect(() => {
     void scanJava()
@@ -192,6 +210,51 @@ export function Settings() {
     } catch (error) {
       pushToast({ title: 'Could not install update', description: errorMessage(error), variant: 'error' })
     }
+  }
+
+  const activePreset = matchingFpsPreset(settings)
+  const knownResolution = RESOLUTION_PRESETS.some(
+    (preset) => preset.width === settings.gameWidth && preset.height === settings.gameHeight
+  )
+  const resolutionValue =
+    settings.gameWidth > 0 && settings.gameHeight > 0
+      ? `${settings.gameWidth}x${settings.gameHeight}`
+      : 'default'
+
+  function pickResolution(value: string): void {
+    if (value === 'default') {
+      void setSettings({ gameWidth: 0, gameHeight: 0 })
+      return
+    }
+    if (value === 'custom') {
+      if (settings.gameWidth === 0) {
+        void setSettings({ gameWidth: 1280, gameHeight: 720, gameWindowMode: 'windowed' })
+      }
+      return
+    }
+    const [width, height] = value.split('x').map((part) => Number.parseInt(part, 10))
+    if (Number.isFinite(width) && Number.isFinite(height)) {
+      void setSettings({ gameWidth: width, gameHeight: height, gameWindowMode: 'windowed' })
+    }
+  }
+
+  function commitGameResolution(): void {
+    const width = Math.round(Number(widthDraft))
+    const height = Math.round(Number(heightDraft))
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      setWidthDraft(settings.gameWidth > 0 ? String(settings.gameWidth) : '')
+      setHeightDraft(settings.gameHeight > 0 ? String(settings.gameHeight) : '')
+      return
+    }
+    const safeWidth = Math.min(7680, Math.max(320, width))
+    const safeHeight = Math.min(4320, Math.max(240, height))
+    setWidthDraft(String(safeWidth))
+    setHeightDraft(String(safeHeight))
+    void setSettings({
+      gameWidth: safeWidth,
+      gameHeight: safeHeight,
+      gameWindowMode: 'windowed'
+    })
   }
 
   const updateBusy =
@@ -715,6 +778,342 @@ export function Settings() {
                 </div>
               </Section>
             </div>
+
+            <Section
+              icon={<Monitor size={18} />}
+              title="Game graphics & FPS"
+              description="Resolution and video settings that Triad writes into Minecraft before every launch. They change the game itself, not just this window."
+              actions={
+                <Chip tone={activePreset ? 'ok' : 'muted'}>
+                  {activePreset ? activePreset.name : 'Custom'}
+                </Chip>
+              }
+            >
+              <div className="graphics-presets">
+                {FPS_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={cn('graphics-preset', activePreset?.id === preset.id && 'active')}
+                    onClick={() => void setSettings(preset.values)}
+                  >
+                    <strong>{preset.name}</strong>
+                    <span>{preset.description}</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="graphics-preset"
+                  onClick={() => void setSettings(DEFAULT_GAME_GRAPHICS)}
+                >
+                  <strong>Game defaults</strong>
+                  <span>Remove the overrides and let Minecraft keep its own video settings.</span>
+                </button>
+              </div>
+
+              <div className="settings-row">
+                <div className="settings-row-label">
+                  <strong>Resolution</strong>
+                  <span>
+                    A lower resolution is the fastest way to more FPS. Minecraft renders
+                    every pixel of this size.
+                  </span>
+                </div>
+                <div className="graphics-resolution">
+                  <Select
+                    value={resolutionValue}
+                    onChange={pickResolution}
+                    ariaLabel="Minecraft resolution"
+                  >
+                    <option value="default">Game default</option>
+                    {RESOLUTION_PRESETS.map((preset) => (
+                      <option
+                        key={`${preset.width}x${preset.height}`}
+                        value={`${preset.width}x${preset.height}`}
+                      >
+                        {preset.label} · {preset.hint}
+                      </option>
+                    ))}
+                    {settings.gameWidth > 0 && !knownResolution && (
+                      <option value={resolutionValue}>
+                        {settings.gameWidth} × {settings.gameHeight} (custom)
+                      </option>
+                    )}
+                    <option value="custom">Custom…</option>
+                  </Select>
+                  <input
+                    className="input graphics-size"
+                    type="number"
+                    min={320}
+                    max={7680}
+                    step={1}
+                    value={widthDraft}
+                    placeholder="Width"
+                    aria-label="Minecraft window width"
+                    onChange={(event) => setWidthDraft(event.target.value)}
+                    onBlur={commitGameResolution}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') commitGameResolution()
+                    }}
+                  />
+                  <span className="graphics-times">×</span>
+                  <input
+                    className="input graphics-size"
+                    type="number"
+                    min={240}
+                    max={4320}
+                    step={1}
+                    value={heightDraft}
+                    placeholder="Height"
+                    aria-label="Minecraft window height"
+                    onChange={(event) => setHeightDraft(event.target.value)}
+                    onBlur={commitGameResolution}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') commitGameResolution()
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="settings-row">
+                <div className="settings-row-label">
+                  <strong>Window mode</strong>
+                  <span>
+                    Fullscreen uses your monitor's resolution. A small window or a small
+                    screen gives the highest frame rate.
+                  </span>
+                </div>
+                <Segmented<GameWindowMode>
+                  value={settings.gameWindowMode}
+                  onChange={(value) => void setSettings({ gameWindowMode: value })}
+                  options={[
+                    { value: 'default', label: 'Game default' },
+                    { value: 'windowed', label: 'Window' },
+                    { value: 'fullscreen', label: 'Fullscreen' }
+                  ]}
+                />
+              </div>
+
+              <div className="settings-row column">
+                <div className="settings-row-label">
+                  <strong>Frame rate cap</strong>
+                  <span>
+                    {settings.gameMaxFps === 0
+                      ? 'Minecraft keeps its own cap. Pick a value to raise or limit it.'
+                      : settings.gameMaxFps >= 260
+                        ? 'Unlimited. Your screen still limits how many frames you see.'
+                        : `Minecraft will not go above ${settings.gameMaxFps} FPS.`}
+                  </span>
+                </div>
+                <Slider
+                  value={settings.gameMaxFps}
+                  min={0}
+                  max={260}
+                  step={10}
+                  display={
+                    settings.gameMaxFps === 0
+                      ? 'Game default'
+                      : settings.gameMaxFps >= 260
+                        ? 'Unlimited'
+                        : String(settings.gameMaxFps)
+                  }
+                  suffix={
+                    settings.gameMaxFps === 0 || settings.gameMaxFps >= 260
+                      ? undefined
+                      : 'FPS'
+                  }
+                  onChange={(value) => void setSettings({ gameMaxFps: value })}
+                />
+              </div>
+
+              <div className="settings-two">
+                <div className="settings-row column">
+                  <div className="settings-row-label">
+                    <strong>Render distance</strong>
+                    <span>
+                      {settings.gameRenderDistance === 0
+                        ? 'Minecraft keeps its own distance.'
+                        : `${settings.gameRenderDistance} chunks of world are drawn.`}
+                    </span>
+                  </div>
+                  <Slider
+                    value={settings.gameRenderDistance}
+                    min={0}
+                    max={32}
+                    display={
+                      settings.gameRenderDistance === 0
+                        ? 'Game default'
+                        : String(settings.gameRenderDistance)
+                    }
+                    suffix={settings.gameRenderDistance === 0 ? undefined : 'chunks'}
+                    onChange={(value) =>
+                      void setSettings({ gameRenderDistance: value === 0 ? 0 : Math.max(2, value) })
+                    }
+                  />
+                </div>
+                <div className="settings-row column">
+                  <div className="settings-row-label">
+                    <strong>Simulation distance</strong>
+                    <span>
+                      {settings.gameSimulationDistance === 0
+                        ? 'Minecraft keeps its own distance.'
+                        : `${settings.gameSimulationDistance} chunks of mobs and machines run.`}
+                    </span>
+                  </div>
+                  <Slider
+                    value={settings.gameSimulationDistance}
+                    min={0}
+                    max={32}
+                    display={
+                      settings.gameSimulationDistance === 0
+                        ? 'Game default'
+                        : String(settings.gameSimulationDistance)
+                    }
+                    suffix={settings.gameSimulationDistance === 0 ? undefined : 'chunks'}
+                    onChange={(value) =>
+                      void setSettings({
+                        gameSimulationDistance: value === 0 ? 0 : Math.max(5, value)
+                      })
+                    }
+                  />
+                </div>
+                <div className="settings-row column">
+                  <div className="settings-row-label">
+                    <strong>Entity distance</strong>
+                    <span>
+                      {settings.gameEntityDistance === 0
+                        ? 'Minecraft keeps its own distance.'
+                        : `Mobs and items show at ${settings.gameEntityDistance}% of normal distance.`}
+                    </span>
+                  </div>
+                  <Slider
+                    value={settings.gameEntityDistance}
+                    min={0}
+                    max={200}
+                    step={5}
+                    display={
+                      settings.gameEntityDistance === 0
+                        ? 'Game default'
+                        : String(settings.gameEntityDistance)
+                    }
+                    suffix={settings.gameEntityDistance === 0 ? undefined : '%'}
+                    onChange={(value) =>
+                      void setSettings({
+                        gameEntityDistance: value === 0 ? 0 : Math.max(50, value)
+                      })
+                    }
+                  />
+                </div>
+                <div className="settings-row column">
+                  <div className="settings-row-label">
+                    <strong>When it applies</strong>
+                    <span>
+                      Before every Play. Triad writes these values into the instance's
+                      options.txt and gives Minecraft the window size on the command line.
+                    </span>
+                  </div>
+                  <Chip tone="ok">On every launch</Chip>
+                </div>
+              </div>
+
+              <div className="settings-two">
+                <div className="settings-row column">
+                  <div className="settings-row-label">
+                    <strong>Graphics</strong>
+                    <span>Fast turns off the fancy effects that cost the most frames.</span>
+                  </div>
+                  <Segmented<GameQuality>
+                    value={settings.gameQuality}
+                    onChange={(value) => void setSettings({ gameQuality: value })}
+                    options={[
+                      { value: 'default', label: 'Default' },
+                      { value: 'fast', label: 'Fast' },
+                      { value: 'fancy', label: 'Fancy' }
+                    ]}
+                  />
+                </div>
+                <div className="settings-row column">
+                  <div className="settings-row-label">
+                    <strong>Particles</strong>
+                    <span>Minimal removes most particles and is the cheapest choice.</span>
+                  </div>
+                  <Segmented<GameParticles>
+                    value={settings.gameParticles}
+                    onChange={(value) => void setSettings({ gameParticles: value })}
+                    options={[
+                      { value: 'default', label: 'Default' },
+                      { value: 'all', label: 'All' },
+                      { value: 'decreased', label: 'Less' },
+                      { value: 'minimal', label: 'Minimal' }
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="settings-two">
+                <div className="settings-row">
+                  <div className="settings-row-label">
+                    <strong>Smooth lighting</strong>
+                    <span>Off is faster and gives a blockier look.</span>
+                  </div>
+                  <Segmented<GameToggle>
+                    value={settings.gameSmoothLighting}
+                    onChange={(value) => void setSettings({ gameSmoothLighting: value })}
+                    options={[
+                      { value: 'default', label: 'Default' },
+                      { value: 'off', label: 'Off' },
+                      { value: 'on', label: 'On' }
+                    ]}
+                  />
+                </div>
+                <div className="settings-row">
+                  <div className="settings-row-label">
+                    <strong>Clouds</strong>
+                    <span>Off removes clouds completely; Fast draws flat clouds.</span>
+                  </div>
+                  <Segmented<GameClouds>
+                    value={settings.gameClouds}
+                    onChange={(value) => void setSettings({ gameClouds: value })}
+                    options={[
+                      { value: 'default', label: 'Default' },
+                      { value: 'off', label: 'Off' },
+                      { value: 'fast', label: 'Fast' },
+                      { value: 'fancy', label: 'Fancy' }
+                    ]}
+                  />
+                </div>
+                <div className="settings-row">
+                  <div className="settings-row-label">
+                    <strong>Entity shadows</strong>
+                    <span>The round shadows under mobs and items.</span>
+                  </div>
+                  <Segmented<GameToggle>
+                    value={settings.gameEntityShadows}
+                    onChange={(value) => void setSettings({ gameEntityShadows: value })}
+                    options={[
+                      { value: 'default', label: 'Default' },
+                      { value: 'off', label: 'Off' },
+                      { value: 'on', label: 'On' }
+                    ]}
+                  />
+                </div>
+                <div className="settings-row">
+                  <div className="settings-row-label">
+                    <strong>VSync</strong>
+                    <span>Off removes the screen-refresh lock and can raise the FPS cap.</span>
+                  </div>
+                  <Segmented<GameToggle>
+                    value={settings.gameVsync}
+                    onChange={(value) => void setSettings({ gameVsync: value })}
+                    options={[
+                      { value: 'default', label: 'Default' },
+                      { value: 'off', label: 'Off' },
+                      { value: 'on', label: 'On' }
+                    ]}
+                  />
+                </div>
+              </div>
+            </Section>
 
             <Section
               icon={<MessageCircle size={18} />}
