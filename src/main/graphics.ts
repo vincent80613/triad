@@ -1,8 +1,13 @@
+import { screen } from 'electron'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { DEFAULT_POTATO_LEVEL, potatoPreset } from '@shared/potato'
 import type { Settings } from '@shared/types'
-import { gameGraphicsOptions } from '@shared/gameGraphics'
+import {
+  gameGraphicsOptions,
+  performanceWindowSize,
+  type GameWindowTarget
+} from '@shared/gameGraphics'
 
 /**
  * Merges key/value pairs into an instance's options.txt without dropping the
@@ -87,6 +92,22 @@ export async function applyPotatoGraphics(
 }
 
 /**
+ * The window Triad asks Minecraft to open. Auto uses a smaller window for the
+ * current screen so the game has fewer pixels to draw.
+ */
+export function resolveGameWindow(settings: Settings): GameWindowTarget | undefined {
+  if (settings.gameWindowMode === 'fullscreen') return { fullscreen: true }
+  if (settings.gameWindowMode === 'auto') {
+    const display = screen.getPrimaryDisplay()
+    return performanceWindowSize(display.size.width, display.size.height, display.scaleFactor)
+  }
+  if (settings.gameWidth > 0 && settings.gameHeight > 0) {
+    return { width: settings.gameWidth, height: settings.gameHeight }
+  }
+  return undefined
+}
+
+/**
  * Writes the launcher's game graphics settings into options.txt. Runs before
  * every launch. Potato graphics come first, then the explicit game graphics
  * values, so a player's own render distance or frame cap wins over the preset.
@@ -96,6 +117,6 @@ export async function applyGameGraphics(
   settings: Settings
 ): Promise<void> {
   const pairs = settings.potatoGraphics ? potatoOptions(settings.potatoGraphicsLevel) : []
-  pairs.push(...gameGraphicsOptions(settings))
+  pairs.push(...gameGraphicsOptions(settings, resolveGameWindow(settings)))
   await mergeOptions(gameDir, pairs)
 }

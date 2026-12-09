@@ -1882,44 +1882,40 @@
   border-bottom: 1px solid var(--inset-border);
 }
 
-.graphics-presets {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  padding: 2px 0 6px;
+.graphics-optimizer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 15px;
+  margin: 2px 0 8px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--inset-border));
+  background: color-mix(in srgb, var(--accent) 9%, var(--inset-bg));
 }
 
-.graphics-preset {
+.graphics-optimizer-copy {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 11px 13px;
-  text-align: left;
-  border-radius: 13px;
-  border: 1px solid var(--inset-border);
-  background: var(--inset-bg);
-  color: var(--text);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  gap: 3px;
 }
 
-.graphics-preset strong {
-  font-size: 11.5px;
-  font-weight: 650;
+.graphics-optimizer-copy strong {
+  font-size: 13px;
 }
 
-.graphics-preset span {
-  font-size: 10px;
+.graphics-optimizer-copy p {
+  margin: 0;
+  font-size: 10.5px;
   line-height: 1.45;
   color: var(--text-faint);
 }
 
-.graphics-preset:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-}
-
-.graphics-preset.active {
-  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
-  background: color-mix(in srgb, var(--accent) 12%, var(--inset-bg));
+.graphics-optimizer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .graphics-resolution {
@@ -1945,8 +1941,9 @@
 }
 
 @media (max-width: 900px) {
-  .graphics-presets {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .graphics-optimizer {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .graphics-resolution {

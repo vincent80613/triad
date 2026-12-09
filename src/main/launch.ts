@@ -13,7 +13,7 @@ import { explainAuthError, isNetworkError } from '@shared/authErrors'
 import type { Account, Instance, LaunchState } from '@shared/types'
 import { ensureFreshAccount } from './auth'
 import { events } from './events'
-import { applyGameGraphics } from './graphics'
+import { applyGameGraphics, resolveGameWindow } from './graphics'
 import { ensureJava, pickJava } from './java'
 import { checkOnlinePlay } from './network'
 import type { DiscordPresence } from './presence'
@@ -345,12 +345,7 @@ export class Launcher {
       await applyGameGraphics(this.store.minecraftDir(instance.id), graphics).catch(
         () => undefined
       )
-      const resolution =
-        graphics.gameWindowMode === 'fullscreen'
-          ? { fullscreen: true }
-          : graphics.gameWidth > 0 && graphics.gameHeight > 0
-            ? { width: graphics.gameWidth, height: graphics.gameHeight }
-            : undefined
+      const resolution = resolveGameWindow(graphics)
 
       const target = server && !offline ? parseServerAddress(server) : null
       this.presenceContext = target

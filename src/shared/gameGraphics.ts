@@ -7,7 +7,7 @@
  * makes the resolution apply immediately on the next launch.
  */
 
-export type GameWindowMode = 'default' | 'windowed' | 'fullscreen'
+export type GameWindowMode = 'default' | 'auto' | 'windowed' | 'fullscreen'
 export type GameQuality = 'default' | 'fast' | 'fancy'
 export type GameParticles = 'default' | 'all' | 'decreased' | 'minimal'
 export type GameClouds = 'default' | 'fast' | 'fancy' | 'off'
@@ -57,99 +57,51 @@ export const GAME_WIDTH_MAX = 7680
 export const GAME_HEIGHT_MIN = 240
 export const GAME_HEIGHT_MAX = 4320
 
-export interface ResolutionPreset {
-  width: number
-  height: number
-  label: string
-  hint: string
+/** The one-click "highest FPS" values. The window size follows the screen. */
+export const MAX_FPS_GRAPHICS: GameGraphicsSettings = {
+  ...DEFAULT_GAME_GRAPHICS,
+  gameWindowMode: 'auto',
+  gameMaxFps: 260,
+  gameRenderDistance: 4,
+  gameSimulationDistance: 5,
+  gameEntityDistance: 50,
+  gameQuality: 'fast',
+  gameParticles: 'minimal',
+  gameSmoothLighting: 'off',
+  gameClouds: 'off',
+  gameEntityShadows: 'off',
+  gameVsync: 'off'
 }
 
-export const RESOLUTION_PRESETS: ResolutionPreset[] = [
-  { width: 854, height: 480, label: '854 × 480', hint: 'Biggest FPS gain' },
-  { width: 960, height: 540, label: '960 × 540', hint: 'Fast' },
-  { width: 1280, height: 720, label: '1280 × 720', hint: 'Fast' },
-  { width: 1600, height: 900, label: '1600 × 900', hint: 'Balanced' },
-  { width: 1920, height: 1080, label: '1920 × 1080', hint: 'Full HD' },
-  { width: 2560, height: 1440, label: '2560 × 1440', hint: 'Sharp' },
-  { width: 3840, height: 2160, label: '3840 × 2160', hint: '4K' }
-]
+export function isMaxFpsGraphics(settings: GameGraphicsSettings): boolean {
+  const keys = Object.keys(MAX_FPS_GRAPHICS) as (keyof GameGraphicsSettings)[]
+  return keys.every((key) => settings[key] === MAX_FPS_GRAPHICS[key])
+}
 
-export interface FpsPreset {
-  id: 'max' | 'balanced' | 'sharp'
-  name: string
-  description: string
-  values: GameGraphicsSettings
+export interface GameWindowTarget {
+  width?: number
+  height?: number
+  fullscreen?: boolean
 }
 
 /**
- * One-click kits that set every game graphics value at once. All of them keep
- * the FPS cap at 260, which Minecraft shows as Unlimited.
+ * A lower-cost window for the current screen: about two thirds of the native
+ * width and height, which cuts the pixel count to roughly 44%. The output is
+ * rounded to even numbers because Minecraft expects whole pixels.
  */
-export const FPS_PRESETS: FpsPreset[] = [
-  {
-    id: 'max',
-    name: 'Max FPS',
-    description: '480p window, almost every effect off. The biggest gain on weak laptops.',
-    values: {
-      ...DEFAULT_GAME_GRAPHICS,
-      gameWindowMode: 'windowed',
-      gameWidth: 854,
-      gameHeight: 480,
-      gameMaxFps: 260,
-      gameRenderDistance: 4,
-      gameSimulationDistance: 5,
-      gameEntityDistance: 50,
-      gameQuality: 'fast',
-      gameParticles: 'minimal',
-      gameSmoothLighting: 'off',
-      gameClouds: 'off',
-      gameEntityShadows: 'off',
-      gameVsync: 'off'
-    }
-  },
-  {
-    id: 'balanced',
-    name: 'Balanced',
-    description: '720p with fast graphics, fewer particles and no shadows. A good everyday mix.',
-    values: {
-      ...DEFAULT_GAME_GRAPHICS,
-      gameWindowMode: 'windowed',
-      gameWidth: 1280,
-      gameHeight: 720,
-      gameMaxFps: 260,
-      gameRenderDistance: 8,
-      gameSimulationDistance: 6,
-      gameEntityDistance: 75,
-      gameQuality: 'fast',
-      gameParticles: 'decreased',
-      gameSmoothLighting: 'off',
-      gameClouds: 'fast',
-      gameEntityShadows: 'off',
-      gameVsync: 'off'
-    }
-  },
-  {
-    id: 'sharp',
-    name: 'Sharp',
-    description: '1080p with fancy graphics. Fewer frames, much better looks.',
-    values: {
-      ...DEFAULT_GAME_GRAPHICS,
-      gameWindowMode: 'windowed',
-      gameWidth: 1920,
-      gameHeight: 1080,
-      gameMaxFps: 260,
-      gameRenderDistance: 12,
-      gameSimulationDistance: 10,
-      gameEntityDistance: 100,
-      gameQuality: 'fancy',
-      gameParticles: 'all',
-      gameSmoothLighting: 'on',
-      gameClouds: 'fancy',
-      gameEntityShadows: 'on',
-      gameVsync: 'off'
-    }
+export function performanceWindowSize(
+  screenWidth: number,
+  screenHeight: number,
+  scaleFactor = 1
+): { width: number; height: number } {
+  const nativeWidth = Math.max(960, Math.round(screenWidth * scaleFactor))
+  const nativeHeight = Math.max(540, Math.round(screenHeight * scaleFactor))
+  const even = (value: number): number => Math.max(2, Math.round(value / 2) * 2)
+  return {
+    width: Math.min(2560, even((nativeWidth * 2) / 3)),
+    height: Math.min(1440, even((nativeHeight * 2) / 3))
   }
-]
+}
 
 function toggleValue(value: GameToggle): 'true' | 'false' | null {
   if (value === 'on') return 'true'
@@ -162,23 +114,19 @@ function toggleValue(value: GameToggle): 'true' | 'false' | null {
  * does not know are ignored, so one list covers old and new game versions.
  */
 export function gameGraphicsOptions(
-  settings: GameGraphicsSettings
+  settings: GameGraphicsSettings,
+  window?: GameWindowTarget
 ): [key: string, value: string][] {
   const options: [string, string][] = []
 
-  if (settings.gameWindowMode === 'fullscreen') {
+  if (window?.fullscreen) {
     options.push(['fullscreen', 'true'])
+  } else if (window?.width && window?.height) {
+    options.push(['fullscreen', 'false'])
+    options.push(['overrideWidth', String(window.width)])
+    options.push(['overrideHeight', String(window.height)])
   } else if (settings.gameWindowMode === 'windowed') {
     options.push(['fullscreen', 'false'])
-  }
-
-  if (
-    settings.gameWindowMode !== 'fullscreen' &&
-    settings.gameWidth > 0 &&
-    settings.gameHeight > 0
-  ) {
-    options.push(['overrideWidth', String(settings.gameWidth)])
-    options.push(['overrideHeight', String(settings.gameHeight)])
   }
 
   if (settings.gameMaxFps > 0) {
@@ -234,12 +182,4 @@ export function gameGraphicsOptions(
   if (vsync) options.push(['enableVsync', vsync])
 
   return options
-}
-
-/** True when the current values match one of the one-click kits. */
-export function matchingFpsPreset(settings: GameGraphicsSettings): FpsPreset | undefined {
-  return FPS_PRESETS.find((preset) => {
-    const keys = Object.keys(preset.values) as (keyof GameGraphicsSettings)[]
-    return keys.every((key) => settings[key] === preset.values[key])
-  })
 }
