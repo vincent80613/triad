@@ -18,7 +18,8 @@ import {
   Rocket,
   ShieldCheck,
   Sparkles,
-  UserRound
+  UserRound,
+  Zap
 } from 'lucide-react'
 import {
   DEFAULT_SETTINGS,
@@ -38,14 +39,12 @@ import {
 } from '@shared/potato'
 import {
   DEFAULT_GAME_GRAPHICS,
-  FPS_PRESETS,
-  RESOLUTION_PRESETS,
-  matchingFpsPreset,
+  MAX_FPS_GRAPHICS,
+  isMaxFpsGraphics,
   type GameClouds,
   type GameParticles,
   type GameQuality,
-  type GameToggle,
-  type GameWindowMode
+  type GameToggle
 } from '@shared/gameGraphics'
 import { api, errorMessage } from '../api'
 import { useApp } from '../store'
@@ -212,29 +211,33 @@ export function Settings() {
     }
   }
 
-  const activePreset = matchingFpsPreset(settings)
-  const knownResolution = RESOLUTION_PRESETS.some(
-    (preset) => preset.width === settings.gameWidth && preset.height === settings.gameHeight
-  )
-  const resolutionValue =
-    settings.gameWidth > 0 && settings.gameHeight > 0
-      ? `${settings.gameWidth}x${settings.gameHeight}`
-      : 'default'
+  const optimized = isMaxFpsGraphics(settings)
+  const windowChoice =
+    settings.gameWindowMode === 'auto'
+      ? 'auto'
+      : settings.gameWindowMode === 'fullscreen'
+        ? 'fullscreen'
+        : settings.gameWindowMode === 'windowed'
+          ? 'custom'
+          : 'default'
 
-  function pickResolution(value: string): void {
+  function pickWindowMode(value: string): void {
     if (value === 'default') {
-      void setSettings({ gameWidth: 0, gameHeight: 0 })
+      void setSettings({ gameWindowMode: 'default', gameWidth: 0, gameHeight: 0 })
       return
     }
-    if (value === 'custom') {
-      if (settings.gameWidth === 0) {
-        void setSettings({ gameWidth: 1280, gameHeight: 720, gameWindowMode: 'windowed' })
-      }
+    if (value === 'auto') {
+      void setSettings({ gameWindowMode: 'auto', gameWidth: 0, gameHeight: 0 })
       return
     }
-    const [width, height] = value.split('x').map((part) => Number.parseInt(part, 10))
-    if (Number.isFinite(width) && Number.isFinite(height)) {
-      void setSettings({ gameWidth: width, gameHeight: height, gameWindowMode: 'windowed' })
+    if (value === 'fullscreen') {
+      void setSettings({ gameWindowMode: 'fullscreen' })
+      return
+    }
+    if (settings.gameWidth > 0 && settings.gameHeight > 0) {
+      void setSettings({ gameWindowMode: 'windowed' })
+    } else {
+      void setSettings({ gameWindowMode: 'windowed', gameWidth: 1280, gameHeight: 720 })
     }
   }
 
@@ -716,18 +719,15 @@ export function Settings() {
                 <div className="settings-row">
                   <div className="settings-row-label">
                     <strong>Memory saver</strong>
-                    <span>Software rendering and lighter effects keep Triad lean. Restart to apply.</span>
+                    <span>
+                      Turns off glass blur and moving background effects. The launcher uses
+                      less memory and draws faster.
+                    </span>
                   </div>
                   <Toggle
                     label="Memory saver"
                     checked={settings.memorySaver}
-                    onChange={(value) => {
-                      void setSettings({ memorySaver: value })
-                      pushToast({
-                        title: value ? 'Memory saver enabled' : 'Memory saver disabled',
-                        description: 'Restart Triad to apply the graphics change.'
-                      })
-                    }}
+                    onChange={(value) => void setSettings({ memorySaver: value })}
                   />
                 </div>
                 <div className="settings-row">
@@ -782,116 +782,102 @@ export function Settings() {
             <Section
               icon={<Monitor size={18} />}
               title="Game graphics & FPS"
-              description="Resolution and video settings that Triad writes into Minecraft before every launch. They change the game itself, not just this window."
+              description="Triad picks a smaller window for your screen and writes the video settings into every instance's options.txt. They change the game itself, not just this window."
               actions={
-                <Chip tone={activePreset ? 'ok' : 'muted'}>
-                  {activePreset ? activePreset.name : 'Custom'}
+                <Chip tone={optimized ? 'ok' : 'muted'}>
+                  {optimized ? 'Highest FPS' : 'Custom'}
                 </Chip>
               }
             >
-              <div className="graphics-presets">
-                {FPS_PRESETS.map((preset) => (
+              <div className="graphics-optimizer">
+                <div className="graphics-optimizer-copy">
+                  <div className="eyebrow">
+                    <Zap size={11} /> Automatic tune
+                  </div>
+                  <strong>Highest FPS</strong>
+                  <p>
+                    Triad picks a smaller window for your screen and turns every effect
+                    down. Fine-tune anything below; the values apply on every launch.
+                  </p>
+                </div>
+                <div className="graphics-optimizer-actions">
                   <button
-                    key={preset.id}
                     type="button"
-                    className={cn('graphics-preset', activePreset?.id === preset.id && 'active')}
-                    onClick={() => void setSettings(preset.values)}
+                    className="btn btn-primary"
+                    onClick={() => void setSettings(MAX_FPS_GRAPHICS)}
                   >
-                    <strong>{preset.name}</strong>
-                    <span>{preset.description}</span>
+                    <Zap size={14} /> Optimize now
                   </button>
-                ))}
-                <button
-                  type="button"
-                  className="graphics-preset"
-                  onClick={() => void setSettings(DEFAULT_GAME_GRAPHICS)}
-                >
-                  <strong>Game defaults</strong>
-                  <span>Remove the overrides and let Minecraft keep its own video settings.</span>
-                </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => void setSettings(DEFAULT_GAME_GRAPHICS)}
+                  >
+                    Game defaults
+                  </button>
+                </div>
               </div>
 
               <div className="settings-row">
                 <div className="settings-row-label">
-                  <strong>Resolution</strong>
+                  <strong>Window size</strong>
                   <span>
-                    A lower resolution is the fastest way to more FPS. Minecraft renders
-                    every pixel of this size.
+                    {settings.gameWindowMode === 'auto'
+                      ? 'Triad picks a smaller window for your screen at every launch. This is the biggest FPS gain.'
+                      : settings.gameWindowMode === 'fullscreen'
+                        ? 'Minecraft fills your monitor. This is the slowest window choice.'
+                        : settings.gameWindowMode === 'windowed' && settings.gameWidth > 0
+                          ? `Minecraft starts at ${settings.gameWidth} × ${settings.gameHeight} pixels.`
+                          : 'Triad leaves Minecraft on its own window size.'}
                   </span>
                 </div>
                 <div className="graphics-resolution">
                   <Select
-                    value={resolutionValue}
-                    onChange={pickResolution}
-                    ariaLabel="Minecraft resolution"
+                    value={windowChoice}
+                    onChange={pickWindowMode}
+                    ariaLabel="Minecraft window size"
                   >
                     <option value="default">Game default</option>
-                    {RESOLUTION_PRESETS.map((preset) => (
-                      <option
-                        key={`${preset.width}x${preset.height}`}
-                        value={`${preset.width}x${preset.height}`}
-                      >
-                        {preset.label} · {preset.hint}
-                      </option>
-                    ))}
-                    {settings.gameWidth > 0 && !knownResolution && (
-                      <option value={resolutionValue}>
-                        {settings.gameWidth} × {settings.gameHeight} (custom)
-                      </option>
-                    )}
-                    <option value="custom">Custom…</option>
+                    <option value="auto">Auto · best FPS</option>
+                    <option value="custom">Custom size…</option>
+                    <option value="fullscreen">Fullscreen</option>
                   </Select>
-                  <input
-                    className="input graphics-size"
-                    type="number"
-                    min={320}
-                    max={7680}
-                    step={1}
-                    value={widthDraft}
-                    placeholder="Width"
-                    aria-label="Minecraft window width"
-                    onChange={(event) => setWidthDraft(event.target.value)}
-                    onBlur={commitGameResolution}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') commitGameResolution()
-                    }}
-                  />
-                  <span className="graphics-times">×</span>
-                  <input
-                    className="input graphics-size"
-                    type="number"
-                    min={240}
-                    max={4320}
-                    step={1}
-                    value={heightDraft}
-                    placeholder="Height"
-                    aria-label="Minecraft window height"
-                    onChange={(event) => setHeightDraft(event.target.value)}
-                    onBlur={commitGameResolution}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') commitGameResolution()
-                    }}
-                  />
+                  {settings.gameWindowMode === 'windowed' && (
+                    <>
+                      <input
+                        className="input graphics-size"
+                        type="number"
+                        min={320}
+                        max={7680}
+                        step={1}
+                        value={widthDraft}
+                        placeholder="Width"
+                        aria-label="Minecraft window width"
+                        onChange={(event) => setWidthDraft(event.target.value)}
+                        onBlur={commitGameResolution}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') commitGameResolution()
+                        }}
+                      />
+                      <span className="graphics-times">×</span>
+                      <input
+                        className="input graphics-size"
+                        type="number"
+                        min={240}
+                        max={4320}
+                        step={1}
+                        value={heightDraft}
+                        placeholder="Height"
+                        aria-label="Minecraft window height"
+                        onChange={(event) => setHeightDraft(event.target.value)}
+                        onBlur={commitGameResolution}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') commitGameResolution()
+                        }}
+                      />
+                    </>
+                  )}
                 </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="settings-row-label">
-                  <strong>Window mode</strong>
-                  <span>
-                    Fullscreen uses your monitor's resolution. A small window or a small
-                    screen gives the highest frame rate.
-                  </span>
-                </div>
-                <Segmented<GameWindowMode>
-                  value={settings.gameWindowMode}
-                  onChange={(value) => void setSettings({ gameWindowMode: value })}
-                  options={[
-                    { value: 'default', label: 'Game default' },
-                    { value: 'windowed', label: 'Window' },
-                    { value: 'fullscreen', label: 'Fullscreen' }
-                  ]}
-                />
               </div>
 
               <div className="settings-row column">
@@ -1008,8 +994,10 @@ export function Settings() {
                   <div className="settings-row-label">
                     <strong>When it applies</strong>
                     <span>
-                      Before every Play. Triad writes these values into the instance's
-                      options.txt and gives Minecraft the window size on the command line.
+                      Right away and again before every Play. Triad writes these values into
+                      every instance's options.txt and gives Minecraft the window size on the
+                      command line. A game that is already open keeps its current settings
+                      until you restart it.
                     </span>
                   </div>
                   <Chip tone="ok">On every launch</Chip>

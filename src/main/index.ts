@@ -1,5 +1,4 @@
 import { app, BrowserWindow, shell } from 'electron'
-import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { AutoDownloader } from './auto'
 import { ContentManager } from './content'
@@ -15,22 +14,6 @@ import { Updater } from './updater'
 
 let window: BrowserWindow | null = null
 let services: Services | null = null
-
-function memorySaverEnabled(): boolean {
-  try {
-    const file = join(app.getPath('userData'), 'triad.json')
-    const data = JSON.parse(readFileSync(file, 'utf8')) as {
-      settings?: { memorySaver?: boolean }
-    }
-    return data.settings?.memorySaver !== false
-  } catch {
-    return true
-  }
-}
-
-// This must run before Electron is ready. It keeps the launcher to one light
-// software-rendered process instead of a separate GPU process.
-if (memorySaverEnabled()) app.disableHardwareAcceleration()
 
 function createWindow(store: Store): BrowserWindow {
   const isMac = process.platform === 'darwin'

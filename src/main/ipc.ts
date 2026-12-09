@@ -93,6 +93,7 @@ function sanitizeSettings(patch: Partial<Settings>): Partial<Settings> {
   }
   if (
     patch.gameWindowMode === 'default' ||
+    patch.gameWindowMode === 'auto' ||
     patch.gameWindowMode === 'windowed' ||
     patch.gameWindowMode === 'fullscreen'
   ) {
@@ -192,7 +193,7 @@ function sanitizeSettings(patch: Partial<Settings>): Partial<Settings> {
   return next
 }
 
-async function applyPotatoGraphicsForAll(
+async function applyGameGraphicsForAll(
   services: Services,
   settings: Settings
 ): Promise<{ updated: number; failed: number }> {
@@ -310,7 +311,7 @@ export function registerIpc(services: Services): void {
     }
     if (patch.potatoGraphics !== undefined || patch.potatoGraphicsLevel !== undefined) {
       if (settings.potatoGraphics) {
-        const result = await applyPotatoGraphicsForAll(services, settings)
+        const result = await applyGameGraphicsForAll(services, settings)
         if (patch.potatoGraphics === true) {
           events.toast({
             title: 'Potato graphics enabled',
@@ -323,6 +324,36 @@ export function registerIpc(services: Services): void {
             variant: result.failed ? 'default' : 'success'
           })
         }
+      }
+    }
+    const gameGraphicsChanged = [
+      'gameWindowMode',
+      'gameWidth',
+      'gameHeight',
+      'gameMaxFps',
+      'gameRenderDistance',
+      'gameSimulationDistance',
+      'gameEntityDistance',
+      'gameQuality',
+      'gameParticles',
+      'gameSmoothLighting',
+      'gameClouds',
+      'gameEntityShadows',
+      'gameVsync'
+    ].some((key) => key in patch)
+    if (gameGraphicsChanged) {
+      const result = await applyGameGraphicsForAll(services, settings)
+      if (patch.gameWindowMode !== undefined) {
+        events.toast({
+          title: 'Minecraft settings updated',
+          description:
+            result.updated > 0
+              ? `Written to ${result.updated} instance${
+                  result.updated === 1 ? '' : 's'
+                }. They apply the next time you launch Minecraft.`
+              : 'They apply the next time you launch Minecraft.',
+          variant: 'success'
+        })
       }
     }
     events.dataChanged('settings')

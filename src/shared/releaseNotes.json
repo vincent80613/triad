@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "version": "1.7.2",
+      "title": "Smoother launcher and one-click game settings",
+      "date": "2026-12-09",
+      "sections": [
+        {
+          "title": "Smoother launcher",
+          "items": [
+            "Triad now always uses your graphics card to draw the launcher. The old Memory saver mode forced software drawing, which made the glass interface slow.",
+            "Memory saver still turns off glass blur and moving background effects, but it no longer slows the whole launcher. The change applies immediately, with no restart.",
+            "The background layer is isolated from the rest of the interface, so scrolling and page changes repaint less."
+          ]
+        },
+        {
+          "title": "Minecraft settings",
+          "items": [
+            "Optimize now writes the chosen video settings into every instance's options.txt right away, not only when you press Play.",
+            "The button picks a smaller window for your screen and turns effects down for the highest FPS. It also sets the frame cap to Unlimited, render distance to 4 chunks, simulation distance to 5 chunks and entity distance to 50%.",
+            "A game that is already open keeps its current settings until you restart it. The next launch uses the new values."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.7.1",
       "title": "Play stays in sync with a running game",
       "date": "2026-12-09",

@@ -420,6 +420,7 @@ textarea {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  contain: layout paint;
 }
 
 .wallpaper::after {
