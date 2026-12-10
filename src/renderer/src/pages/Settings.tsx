@@ -221,6 +221,20 @@ export function Settings() {
           ? 'custom'
           : 'default'
 
+  const fullscreen = settings.gameWindowMode === 'fullscreen'
+
+  function setGameFullscreen(value: boolean): void {
+    if (value) {
+      void setSettings({ gameWindowMode: 'fullscreen' })
+      return
+    }
+    void setSettings(
+      settings.gameWidth > 0 && settings.gameHeight > 0
+        ? { gameWindowMode: 'windowed' }
+        : { gameWindowMode: 'auto' }
+    )
+  }
+
   function pickWindowMode(value: string): void {
     if (value === 'default') {
       void setSettings({ gameWindowMode: 'default', gameWidth: 0, gameHeight: 0 })
@@ -816,6 +830,25 @@ export function Settings() {
                     Game defaults
                   </button>
                 </div>
+              </div>
+
+              <div className="settings-row">
+                <div className="settings-row-label">
+                  <strong>Minecraft fullscreen</strong>
+                  <span>
+                    {fullscreen
+                      ? 'On. Minecraft fills your monitor the next time it opens, so you do not need to press F11.'
+                      : 'Off. Minecraft opens in a window. Turn it on to play fullscreen without pressing F11.'}
+                  </span>
+                </div>
+                <Segmented<'on' | 'off'>
+                  value={fullscreen ? 'on' : 'off'}
+                  onChange={(value) => setGameFullscreen(value === 'on')}
+                  options={[
+                    { value: 'off', label: 'Off' },
+                    { value: 'on', label: 'On' }
+                  ]}
+                />
               </div>
 
               <div className="settings-row">

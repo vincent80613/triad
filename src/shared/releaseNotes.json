@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "version": "1.7.3",
+      "title": "Fullscreen switch for Minecraft",
+      "date": "2026-12-10",
+      "sections": [
+        {
+          "title": "Fullscreen without F11",
+          "items": [
+            "Settings → Gameplay → Game graphics & FPS has a new Minecraft fullscreen switch with On and Off buttons.",
+            "Turn it on and Minecraft opens fullscreen on the next launch. You do not need to press F11 or open the in-game video settings.",
+            "Triad writes the fullscreen option into every instance's options.txt and also gives the game the fullscreen start flag.",
+            "Turn it off and Minecraft goes back to a window: your custom size if you set one, or the auto size for the highest FPS."
+          ]
+        },
+        {
+          "title": "Notes",
+          "items": [
+            "A game that is already open keeps its current window mode until you restart it.",
+            "The Window size menu below the switch still works and always shows the same mode."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.7.2",
       "title": "Smoother launcher and one-click game settings",
       "date": "2026-12-09",
