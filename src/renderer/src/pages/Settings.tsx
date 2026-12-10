@@ -810,8 +810,9 @@ export function Settings() {
                   </div>
                   <strong>Highest FPS</strong>
                   <p>
-                    Triad picks a smaller window for your screen and turns every effect
-                    down. Fine-tune anything below; the values apply on every launch.
+                    Triad picks a smaller window for your screen, turns every effect down
+                    and writes the small extra tweaks too. Fine-tune anything below; the
+                    values apply on every launch.
                   </p>
                 </div>
                 <div className="graphics-optimizer-actions">
@@ -830,6 +831,22 @@ export function Settings() {
                     Game defaults
                   </button>
                 </div>
+              </div>
+
+              <div className="settings-row">
+                <div className="settings-row-label">
+                  <strong>Every FPS tweak</strong>
+                  <span>
+                    {settings.gameMaxPerformance
+                      ? 'On. Triad also turns off biome blending, mipmaps, texture filtering, transparency shaders, block fade-in, screen effects, glint animation, view bobbing and menu blur.'
+                      : 'Off. Turn it on to also write the small Minecraft settings that the sliders below do not cover.'}
+                  </span>
+                </div>
+                <Toggle
+                  label="Every FPS tweak"
+                  checked={settings.gameMaxPerformance}
+                  onChange={(value) => void setSettings({ gameMaxPerformance: value })}
+                />
               </div>
 
               <div className="settings-row">

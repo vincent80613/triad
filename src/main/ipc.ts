@@ -156,6 +156,9 @@ function sanitizeSettings(patch: Partial<Settings>): Partial<Settings> {
   ) {
     next.gameVsync = patch.gameVsync
   }
+  if (typeof patch.gameMaxPerformance === 'boolean') {
+    next.gameMaxPerformance = patch.gameMaxPerformance
+  }
   if (typeof patch.javaPath === 'string') next.javaPath = patch.javaPath.trim().slice(0, 500)
   if (patch.uiDensity === 'compact' || patch.uiDensity === 'comfortable' || patch.uiDensity === 'spacious') {
     next.uiDensity = patch.uiDensity as UiDensity
@@ -339,7 +342,8 @@ export function registerIpc(services: Services): void {
       'gameSmoothLighting',
       'gameClouds',
       'gameEntityShadows',
-      'gameVsync'
+      'gameVsync',
+      'gameMaxPerformance'
     ].some((key) => key in patch)
     if (gameGraphicsChanged) {
       const result = await applyGameGraphicsForAll(services, settings)

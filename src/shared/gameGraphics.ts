@@ -34,6 +34,12 @@ export interface GameGraphicsSettings {
   gameClouds: GameClouds
   gameEntityShadows: GameToggle
   gameVsync: GameToggle
+  /**
+   * Writes the small Minecraft settings that have no launcher slider:
+   * biome blending, mipmaps, texture filtering, screen effects, glint and so
+   * on. Every one of them costs frames, so off is the fastest choice.
+   */
+  gameMaxPerformance: boolean
 }
 
 export const DEFAULT_GAME_GRAPHICS: GameGraphicsSettings = {
@@ -49,7 +55,8 @@ export const DEFAULT_GAME_GRAPHICS: GameGraphicsSettings = {
   gameSmoothLighting: 'default',
   gameClouds: 'default',
   gameEntityShadows: 'default',
-  gameVsync: 'default'
+  gameVsync: 'default',
+  gameMaxPerformance: false
 }
 
 export const GAME_WIDTH_MIN = 320
@@ -70,7 +77,8 @@ export const MAX_FPS_GRAPHICS: GameGraphicsSettings = {
   gameSmoothLighting: 'off',
   gameClouds: 'off',
   gameEntityShadows: 'off',
-  gameVsync: 'off'
+  gameVsync: 'off',
+  gameMaxPerformance: true
 }
 
 export function isMaxFpsGraphics(settings: GameGraphicsSettings): boolean {
@@ -102,6 +110,31 @@ export function performanceWindowSize(
     height: Math.min(1440, even((nativeHeight * 2) / 3))
   }
 }
+
+/**
+ * Extra video keys that a slider cannot reach. Only written when the player
+ * asks for every FPS tweak, because each one trades a little look for speed.
+ * Keys that a newer Minecraft does not know are ignored by the game.
+ */
+const MAX_PERFORMANCE_OPTIONS: [key: string, value: string][] = [
+  ['improvedTransparency', 'false'],
+  ['textureFiltering', '0'],
+  ['cutoutLeaves', 'false'],
+  ['chunkSectionFadeInTime', '0'],
+  ['prioritizeChunkUpdates', '0'],
+  ['vignette', 'false'],
+  ['cloudRange', '2'],
+  ['weatherRadius', '5'],
+  ['biomeBlendRadius', '0'],
+  ['mipmapLevels', '0'],
+  ['screenEffectScale', '0.0'],
+  ['fovEffectScale', '0.0'],
+  ['darknessEffectScale', '0.0'],
+  ['bobView', 'false'],
+  ['menuBackgroundBlurriness', '0.0'],
+  ['glintSpeed', '0.0'],
+  ['glintStrength', '0.0']
+]
 
 function toggleValue(value: GameToggle): 'true' | 'false' | null {
   if (value === 'on') return 'true'
@@ -180,6 +213,9 @@ export function gameGraphicsOptions(
 
   const vsync = toggleValue(settings.gameVsync)
   if (vsync) options.push(['enableVsync', vsync])
+
+  // Pushed last so these win over the preset values above.
+  if (settings.gameMaxPerformance) options.push(...MAX_PERFORMANCE_OPTIONS)
 
   return options
 }

@@ -1,6 +1,30 @@
 {
   "releases": [
     {
+      "version": "1.7.4",
+      "title": "Every Minecraft setting tuned for FPS",
+      "date": "2026-12-10",
+      "sections": [
+        {
+          "title": "More frames",
+          "items": [
+            "Optimize now also writes the small Minecraft settings that have no slider in the launcher.",
+            "It turns off biome blending, mipmaps, texture filtering, the new transparency shader, block fade-in, vignette, screen and field-of-view distortion effects, darkness pulse, view bobbing, menu blur and the animated enchantment glint.",
+            "It also shrinks the cloud range and weather radius to their smallest values and keeps clouds, entity shadows, smooth lighting, particles and VSync at the cheapest setting.",
+            "The frame cap stays at 260 FPS, which is the highest value Minecraft itself allows."
+          ]
+        },
+        {
+          "title": "Control",
+          "items": [
+            "There is a new Every FPS tweak switch in Settings → Gameplay → Game graphics & FPS. Optimize now turns it on for you.",
+            "Turn the switch off if you want the extra effects back. Your own sliders stay as you set them.",
+            "All values are written into every instance's options.txt right away and again before each launch."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.7.3",
       "title": "Fullscreen switch for Minecraft",
       "date": "2026-12-10",
