@@ -1,6 +1,21 @@
 {
   "releases": [
     {
+      "version": "1.7.5",
+      "title": "Running animation is back",
+      "date": "2026-12-10",
+      "sections": [
+        {
+          "title": "Fix",
+          "items": [
+            "1.7.4 turned off view bobbing and the sprint field-of-view change. Running then looked frozen, with no bounce and no zoom.",
+            "Both are back on, also in instance files that the old build already changed.",
+            "They cost almost no frames, so the extra FPS keys stay on."
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.7.4",
       "title": "Every Minecraft setting tuned for FPS",
       "date": "2026-12-10",

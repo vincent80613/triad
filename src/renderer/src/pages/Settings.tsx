@@ -838,7 +838,7 @@ export function Settings() {
                   <strong>Every FPS tweak</strong>
                   <span>
                     {settings.gameMaxPerformance
-                      ? 'On. Triad also turns off biome blending, mipmaps, texture filtering, transparency shaders, block fade-in, screen effects, glint animation, view bobbing and menu blur.'
+                      ? 'On. Triad also turns off biome blending, mipmaps, texture filtering, transparency shaders, block fade-in, screen effects, glint animation and menu blur. The run bounce and sprint zoom stay on.'
                       : 'Off. Turn it on to also write the small Minecraft settings that the sliders below do not cover.'}
                   </span>
                 </div>

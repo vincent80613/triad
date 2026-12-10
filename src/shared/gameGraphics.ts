@@ -37,7 +37,8 @@ export interface GameGraphicsSettings {
   /**
    * Writes the small Minecraft settings that have no launcher slider:
    * biome blending, mipmaps, texture filtering, screen effects, glint and so
-   * on. Every one of them costs frames, so off is the fastest choice.
+   * on. Every one of them costs frames, so off is the fastest choice. The run
+   * animation stays on.
    */
   gameMaxPerformance: boolean
 }
@@ -128,9 +129,7 @@ const MAX_PERFORMANCE_OPTIONS: [key: string, value: string][] = [
   ['biomeBlendRadius', '0'],
   ['mipmapLevels', '0'],
   ['screenEffectScale', '0.0'],
-  ['fovEffectScale', '0.0'],
   ['darknessEffectScale', '0.0'],
-  ['bobView', 'false'],
   ['menuBackgroundBlurriness', '0.0'],
   ['glintSpeed', '0.0'],
   ['glintStrength', '0.0']
@@ -215,7 +214,13 @@ export function gameGraphicsOptions(
   if (vsync) options.push(['enableVsync', vsync])
 
   // Pushed last so these win over the preset values above.
-  if (settings.gameMaxPerformance) options.push(...MAX_PERFORMANCE_OPTIONS)
+  if (settings.gameMaxPerformance) {
+    // 1.7.4 wrote these two off, which made running look frozen. They cost
+    // almost no frames, so put them back for any file the old build touched.
+    options.push(['bobView', 'true'])
+    options.push(['fovEffectScale', '1.0'])
+    options.push(...MAX_PERFORMANCE_OPTIONS)
+  }
 
   return options
 }
